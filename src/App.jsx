@@ -2171,7 +2171,8 @@ export default function App() {
             </div>
           </div>
 
-          <div className="lg:col-span-7 lg:sticky lg:top-28">
+          <div className="lg:col-span-7">
+
             <FastDotMatrixCanvas />
           </div>
         </div>
