@@ -682,6 +682,7 @@ function FastDotMatrixCanvas() {
   return (
     <div
       ref={wrapperRef}
+      data-lenis-prevent
       onMouseMove={(e) => updatePointer(e.clientX, e.clientY, e.currentTarget)}
       onTouchStart={(e) => {
         if (e.touches[0]) {
@@ -700,7 +701,9 @@ function FastDotMatrixCanvas() {
       onTouchEnd={() => {
         pointerRef.current = { x: -999, y: -999 };
       }}
-      className="relative h-[320px] sm:h-[400px] lg:h-[450px] w-full overflow-hidden rounded-2xl border border-zinc-700/90 bg-[#080808] shadow-2xl hover:border-white transition-colors duration-300"
+
+      className="touch-none relative h-[320px] sm:h-[400px] lg:h-[450px] w-full overflow-hidden rounded-2xl border border-zinc-700/90 bg-[#080808] shadow-2xl hover:border-white transition-colors duration-300"
+
     >
       <div className="pointer-events-none absolute top-3.5 left-4 right-4 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-zinc-400">
         <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
@@ -723,26 +726,44 @@ function FastDotMatrixCanvas() {
 // ============================================================================
 function ShowcaseProjectCard({ proj, onSelect }) {
   const cardRef = useRef(null);
+  const [tapped, setTapped] = useState(false);
   const isLive = proj.liveUrl.includes("vercel.app");
 
-  const handleMouseMove = (e) => {
+  const updateSpot = (clientX, clientY) => {
     if (!cardRef.current) return;
     const rect = cardRef.current.getBoundingClientRect();
-    cardRef.current.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-    cardRef.current.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    cardRef.current.style.setProperty("--mx", `${clientX - rect.left}px`);
+    cardRef.current.style.setProperty("--my", `${clientY - rect.top}px`);
+  };
+
+  const handleCardClick = () => {
+    setTapped(true);
+    setTimeout(() => {
+      setTapped(false);
+      onSelect(proj);
+    }, 180);
   };
 
   return (
     <div
       ref={cardRef}
-      onMouseMove={handleMouseMove}
-      onClick={() => onSelect(proj)}
-      className="showcase-card group relative cursor-pointer border border-zinc-800 bg-[#121212] flex flex-col justify-between overflow-hidden"
+      onMouseMove={(e) => updateSpot(e.clientX, e.clientY)}
+      onTouchStart={(e) => {
+        if (e.touches[0]) updateSpot(e.touches[0].clientX, e.touches[0].clientY);
+        setTapped(true);
+      }}
+      onTouchEnd={() => setTimeout(() => setTapped(false), 260)}
+      onClick={handleCardClick}
+      className={`showcase-card group relative cursor-pointer border bg-[#121212] flex flex-col justify-between overflow-hidden ${tapped
+        ? "-translate-x-1 -translate-y-1 border-[#F4F4F0] shadow-[6px_6px_0px_#F4F4F0]"
+        : "border-zinc-800"
+        }`}
     >
       {/* Ultra-Crisp Vector Telemetry & Schematic Header */}
       <div className="relative h-28 sm:h-32 w-full overflow-hidden border-b border-zinc-800 bg-[#0A0A0A] px-6 flex items-center justify-between">
         <div
-          className="pointer-events-none absolute inset-0 opacity-25 group-hover:opacity-45 transition-opacity duration-300"
+          className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${tapped ? "opacity-55" : "opacity-25 group-hover:opacity-45"
+            }`}
           style={{
             backgroundImage:
               "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
@@ -760,10 +781,9 @@ function ShowcaseProjectCard({ proj, onSelect }) {
           </div>
         </div>
 
-        {/* Crisp Animated SVG Telemetry Sparkline */}
         <svg
           viewBox="0 0 110 44"
-          className="relative z-10 h-11 w-28 shrink-0 overflow-visible opacity-75 group-hover:opacity-100 transition-opacity"
+          className="relative z-10 h-11 w-28 shrink-0 overflow-visible opacity-80 group-hover:opacity-100 transition-opacity"
         >
           <path
             d="M 2 34 L 22 26 L 42 30 L 64 14 L 86 18 L 108 4"
@@ -776,11 +796,13 @@ function ShowcaseProjectCard({ proj, onSelect }) {
         </svg>
       </div>
 
+      {/* White Spotlight Glow on Desktop Hover AND Mobile Tap */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-200 ${tapped ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+          }`}
         style={{
           background:
-            "radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(244,244,240,0.09), transparent 70%)",
+            "radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(244,244,240,0.18), transparent 70%)",
         }}
       />
 
@@ -823,6 +845,7 @@ function ShowcaseProjectCard({ proj, onSelect }) {
     </div>
   );
 }
+
 
 
 // ============================================================================
@@ -1337,8 +1360,11 @@ function NamasteClosingCurtain({ onReplayIntro, onBackToTop }) {
 
         {/* Soft Warm Halo Behind Joined Hands */}
         <motion.div
-          style={{ opacity: auraOpacity }}
-          className="pointer-events-none absolute z-20 h-72 w-72 rounded-full bg-amber-300/15 blur-3xl"
+          style={{
+            opacity: auraOpacity,
+            background: "radial-gradient(circle, rgba(251,191,36,0.16) 0%, transparent 70%)",
+          }}
+          className="pointer-events-none absolute z-20 h-72 w-72 rounded-full"
         />
 
         {/* LEFT FULL-HEIGHT CURTAIN DOOR + REALISTIC LEFT HUMAN HAND */}
@@ -1361,7 +1387,8 @@ function NamasteClosingCurtain({ onReplayIntro, onBackToTop }) {
               transformOrigin: "260px 360px",
             }}
             viewBox="0 0 260 440"
-            className="h-[46vh] sm:h-[72vh] max-h-[360px] sm:max-h-[580px] w-auto overflow-visible translate-x-[1px] drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)]"
+            className="h-[46vh] sm:h-[72vh] max-h-[360px] sm:max-h-[580px] w-auto overflow-visible translate-x-[1px]"
+
 
             fill="none"
           >
@@ -1469,7 +1496,8 @@ function NamasteClosingCurtain({ onReplayIntro, onBackToTop }) {
               transformOrigin: "0px 360px",
             }}
             viewBox="0 0 260 440"
-            className="h-[46vh] sm:h-[72vh] max-h-[360px] sm:max-h-[580px] w-auto overflow-visible -translate-x-[1px] drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)]"
+            className="h-[46vh] sm:h-[72vh] max-h-[360px] sm:max-h-[580px] w-auto overflow-visible -translate-x-[1px]"
+
 
             fill="none"
           >
@@ -1738,14 +1766,14 @@ export default function App() {
       window.history.scrollRestoration = "manual";
     }
     window.scrollTo(0, 0);
-
     const lenis = new Lenis({
       duration: 1.25,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      syncTouch: false,
       wheelMultiplier: 0.95,
-      touchMultiplier: 1.4,
     });
+
     lenisRef.current = lenis;
     lenis.scrollTo(0, { immediate: true });
 
@@ -1767,9 +1795,10 @@ export default function App() {
       duration: 1.25,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      syncTouch: false,
       wheelMultiplier: 0.95,
-      touchMultiplier: 1.4,
     });
+
     lenisRef.current = lenis;
 
     let rafId;
