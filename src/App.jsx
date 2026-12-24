@@ -1340,7 +1340,7 @@ function NamasteClosingCurtain({ onReplayIntro, onBackToTop }) {
   const handScale = useTransform(rawFinale, [0.65, 0.95], [0.95, 1.03]);
   const auraOpacity = useTransform(rawFinale, [0.72, 0.92], [0, 1]);
 
-  className = "transform-gpu pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-[#0D0D0D] border-r border-zinc-800 flex items-center justify-end overflow-visible z-20"
+
 
 
   const closingTextOpacity = useTransform(rawFinale, [0.76, 0.94], [0, 1]);
