@@ -741,7 +741,7 @@ function ShowcaseProjectCard({ proj, onSelect }) {
     setTimeout(() => {
       setTapped(false);
       onSelect(proj);
-    }, 180);
+    }, 260);
   };
 
   return (
@@ -798,13 +798,14 @@ function ShowcaseProjectCard({ proj, onSelect }) {
 
       {/* White Spotlight Glow on Desktop Hover AND Mobile Tap */}
       <div
-        className={`pointer-events-none absolute inset-0 transition-opacity duration-200 ${tapped ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ease-out ${tapped ? "opacity-100" : "opacity-0 group-hover:opacity-100"
           }`}
         style={{
           background:
             "radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(244,244,240,0.18), transparent 70%)",
         }}
       />
+
 
       <div className="relative z-10 p-6 sm:p-7 flex-1 flex flex-col justify-between">
         <div>
@@ -1329,25 +1330,26 @@ function NamasteClosingCurtain({ onReplayIntro, onBackToTop }) {
     target: finaleRef,
     offset: ["start end", "end end"],
   });
-  const smoothFinale = useSpring(rawFinale, { stiffness: 90, damping: 24 });
 
-  // Left & right full-screen obsidian doors sweep inward to close the website
-  const leftDoorX = useTransform(smoothFinale, [0.1, 0.72], ["-100%", "0%"]);
-  const rightDoorX = useTransform(smoothFinale, [0.1, 0.72], ["100%", "0%"]);
+  // Direct 1:1 hardware-composited transforms (eliminates mobile spring lag)
+  const leftDoorX = useTransform(rawFinale, [0.12, 0.72], ["-100%", "0%"]);
+  const rightDoorX = useTransform(rawFinale, [0.12, 0.72], ["100%", "0%"]);
 
-  // Hands tilt from open welcoming posture (-16deg / +16deg) to pressed palm-to-palm (0deg)
-  const leftHandRotate = useTransform(smoothFinale, [0.55, 0.88], [-16, 0]);
-  const rightHandRotate = useTransform(smoothFinale, [0.55, 0.88], [16, 0]);
-  const handScale = useTransform(smoothFinale, [0.65, 0.95], [0.94, 1.05]);
-  const auraOpacity = useTransform(smoothFinale, [0.72, 0.92], [0, 1]);
+  const leftHandRotate = useTransform(rawFinale, [0.55, 0.88], [-15, 0]);
+  const rightHandRotate = useTransform(rawFinale, [0.55, 0.88], [15, 0]);
+  const handScale = useTransform(rawFinale, [0.65, 0.95], [0.95, 1.03]);
+  const auraOpacity = useTransform(rawFinale, [0.72, 0.92], [0, 1]);
 
-  // Final "THANK YOU" & Replay controls fade in once hands close together
-  const closingTextOpacity = useTransform(smoothFinale, [0.76, 0.94], [0, 1]);
-  const closingTextY = useTransform(smoothFinale, [0.76, 0.94], [24, 0]);
+  className = "transform-gpu pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-[#0D0D0D] border-r border-zinc-800 flex items-center justify-end overflow-visible z-20"
+
+
+  const closingTextOpacity = useTransform(rawFinale, [0.76, 0.94], [0, 1]);
+  const closingTextY = useTransform(rawFinale, [0.76, 0.94], [20, 0]);
 
   return (
-    <section ref={finaleRef} className="relative h-[230vh] bg-[#F4F4F0]">
-      <div className="sticky top-0 h-screen w-full overflow-hidden flex items-center justify-center">
+    <section ref={finaleRef} className="relative h-[200vh] bg-[#F4F4F0]">
+      <div className="sticky top-0 h-dvh w-full overflow-hidden flex items-center justify-center">
+
         {/* Background Prompt Visible Just Before the Hands Sweep In */}
         <div className="text-center px-6 select-none">
           <div className="font-mono text-xs font-bold uppercase tracking-[0.28em] text-zinc-500">
@@ -1766,14 +1768,17 @@ export default function App() {
       window.history.scrollRestoration = "manual";
     }
     window.scrollTo(0, 0);
+
+    // Skip Lenis on phones/tablets so native 120Hz touch scrolling stays silky smooth
+    const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
+    if (isTouchDevice) return;
+
     const lenis = new Lenis({
-      duration: 1.25,
+      duration: 1.2,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      syncTouch: false,
       wheelMultiplier: 0.95,
     });
-
     lenisRef.current = lenis;
     lenis.scrollTo(0, { immediate: true });
 
@@ -1786,8 +1791,10 @@ export default function App() {
     return () => {
       cancelAnimationFrame(rafId);
       lenis.destroy();
+      lenisRef.current = null;
     };
   }, []);
+
 
 
   useEffect(() => {
