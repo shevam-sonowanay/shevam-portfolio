@@ -1224,10 +1224,14 @@ function BrutalistIntroCurtain({ onComplete, onEnableAudio }) {
               animate={{ y: 0 }}
               transition={{ duration: 0.65, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
               className="w-full font-black uppercase tracking-tighter leading-[0.88] text-[#F4F4F0]"
-              style={{ fontSize: "clamp(2.2rem, 9.2vw, 8.8rem)" }}
+              style={{
+                fontSize: "clamp(2.2rem, 9.2vw, 8.8rem)",
+                fontFamily: "'Syne', sans-serif",
+              }}
             >
               SHEVAM SONOWANAY
             </motion.h1>
+
           </div>
         </div>
       </motion.div>
@@ -2533,8 +2537,8 @@ export default function App() {
                   target="_blank"
                   rel="noreferrer"
                   className={`brutal-capsule-dark flex items-center justify-center gap-2 px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider transition-colors ${selectedProject.liveUrl.includes("vercel.app")
-                      ? "border border-zinc-700 text-white"
-                      : "flex-1 bg-white text-[#0D0D0D]"
+                    ? "border border-zinc-700 text-white"
+                    : "flex-1 bg-white text-[#0D0D0D]"
                     }`}
                 >
                   <Code2 className="h-4 w-4" />
