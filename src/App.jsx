@@ -554,7 +554,7 @@ function FastDotMatrixCanvas() {
   const wrapperRef = useRef(null);
   const canvasRef = useRef(null);
   const pointerRef = useRef({ x: -999, y: -999 });
-  const isVisibleRef = useRef(false);
+  const isVisibleRef = useRef(true);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -683,11 +683,17 @@ function FastDotMatrixCanvas() {
     <div
       ref={wrapperRef}
       onMouseMove={(e) => updatePointer(e.clientX, e.clientY, e.currentTarget)}
+      onTouchStart={(e) => {
+        if (e.touches[0]) {
+          updatePointer(e.touches[0].clientX, e.touches[0].clientY, e.currentTarget);
+        }
+      }}
       onTouchMove={(e) => {
         if (e.touches[0]) {
           updatePointer(e.touches[0].clientX, e.touches[0].clientY, e.currentTarget);
         }
       }}
+
       onMouseLeave={() => {
         pointerRef.current = { x: -999, y: -999 };
       }}
@@ -1135,20 +1141,18 @@ class PortfolioAudioEngine {
 
 const soundFX = new PortfolioAudioEngine();
 // ============================================================================
-// UNLIMITED-TIME BRUTALIST INTRO CURTAIN ("Welcome to my portfolio" / "Shevam Sonowanay")
+// UNLIMITED-TIME BRUTALIST INTRO CURTAIN (Tap Anywhere to Enter)
 // ============================================================================
 function BrutalistIntroCurtain({ onComplete, onEnableAudio }) {
   const [percent, setPercent] = useState(0);
   const [splitting, setSplitting] = useState(false);
   const finishedRef = useRef(false);
 
-  const launchPortfolio = (withSound) => {
+  const launchPortfolio = () => {
     if (finishedRef.current) return;
     finishedRef.current = true;
-    if (withSound) {
-      onEnableAudio(true);
-      soundFX.playBootChord();
-    }
+    onEnableAudio(true);
+    soundFX.playBootChord();
     setSplitting(true);
     setTimeout(() => onComplete(), 720);
   };
@@ -1172,7 +1176,7 @@ function BrutalistIntroCurtain({ onComplete, onEnableAudio }) {
     const onKey = (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        launchPortfolio(true);
+        launchPortfolio();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -1183,7 +1187,10 @@ function BrutalistIntroCurtain({ onComplete, onEnableAudio }) {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden select-none">
+    <div
+      onClick={launchPortfolio}
+      className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden select-none cursor-pointer"
+    >
       {/* Top Matte-Obsidian Curtain */}
       <motion.div
         initial={{ y: 0 }}
@@ -1204,16 +1211,9 @@ function BrutalistIntroCurtain({ onComplete, onEnableAudio }) {
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
             SHEVAM.DEV // SYSTEM READY
           </span>
-          <button
-            type="button"
-            onClick={() => launchPortfolio(false)}
-            className="border border-zinc-700 bg-zinc-900/80 px-3 py-1 text-[10px] font-bold text-zinc-300 hover:border-white hover:bg-white hover:text-[#0D0D0D] transition-colors"
-          >
-            ENTER SILENTLY ↗
-          </button>
+          <span className="text-zinc-500">ADYPSOE &apos;30</span>
         </div>
 
-        {/* Centerpiece Typography: "WELCOME TO MY PORTFOLIO" + "SHEVAM SONOWANAY" */}
         <div className="relative z-10 my-auto py-2 text-center">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -1237,7 +1237,6 @@ function BrutalistIntroCurtain({ onComplete, onEnableAudio }) {
             >
               SHEVAM SONOWANAY
             </motion.h1>
-
           </div>
         </div>
       </motion.div>
@@ -1272,19 +1271,14 @@ function BrutalistIntroCurtain({ onComplete, onEnableAudio }) {
           </div>
 
           <p className="font-mono text-[10px] sm:text-xs font-bold uppercase tracking-widest text-zinc-600">
-            C++17 · PYTHON · REACT · THREE.JS · GEMINI AI · ADYPSOE PUNE &apos;30
+            C++17 · PYTHON · REACT · THREE.JS · GEMINI AI · PUNE, IN
           </p>
 
-          <button
-            type="button"
-            onClick={() => launchPortfolio(true)}
-            className="brutal-btn-dark bg-[#0D0D0D] px-7 py-3.5 font-mono text-xs font-bold uppercase tracking-widest text-white"
-          >
-            ENTER WITH SOUND &amp; SFX ↗
-          </button>
+          <div className="font-mono text-xs font-bold uppercase tracking-[0.25em] text-[#0D0D0D] animate-pulse">
+            [ TAP ANYWHERE TO ENTER ]
+          </div>
         </div>
 
-        {/* Bottom Live Progress Bar */}
         <div className="space-y-2">
           <div className="h-[3px] w-full bg-zinc-300 overflow-hidden">
             <div
@@ -1293,7 +1287,7 @@ function BrutalistIntroCurtain({ onComplete, onEnableAudio }) {
             />
           </div>
           <div className="flex items-center justify-between font-mono text-[10px] sm:text-xs font-bold uppercase tracking-widest text-zinc-600">
-            <span>{percent === 100 ? "SYSTEMS READY — CLICK TO ENTER" : "INITIALIZING 09 SYSTEMS..."}</span>
+            <span>{percent === 100 ? "SYSTEMS ONLINE — TAP SCREEN" : "INITIALIZING 09 SYSTEMS..."}</span>
             <span className="text-[#0D0D0D]">{String(percent).padStart(3, "0")}%</span>
           </div>
         </div>
@@ -1301,6 +1295,7 @@ function BrutalistIntroCurtain({ onComplete, onEnableAudio }) {
     </div>
   );
 }
+
 
 // ============================================================================
 // FULL-VIEWPORT REALISTIC ANATOMICAL NAMASTE CLOSING CURTAIN
@@ -1366,7 +1361,8 @@ function NamasteClosingCurtain({ onReplayIntro, onBackToTop }) {
               transformOrigin: "260px 360px",
             }}
             viewBox="0 0 260 440"
-            className="h-[72vh] max-h-[580px] w-auto overflow-visible translate-x-[1px] drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)]"
+            className="h-[46vh] sm:h-[72vh] max-h-[360px] sm:max-h-[580px] w-auto overflow-visible translate-x-[1px] drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)]"
+
             fill="none"
           >
             <defs>
@@ -1473,7 +1469,8 @@ function NamasteClosingCurtain({ onReplayIntro, onBackToTop }) {
               transformOrigin: "0px 360px",
             }}
             viewBox="0 0 260 440"
-            className="h-[72vh] max-h-[580px] w-auto overflow-visible -translate-x-[1px] drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)]"
+            className="h-[46vh] sm:h-[72vh] max-h-[360px] sm:max-h-[580px] w-auto overflow-visible -translate-x-[1px] drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)]"
+
             fill="none"
           >
             <defs>
@@ -1593,7 +1590,7 @@ function NamasteClosingCurtain({ onReplayIntro, onBackToTop }) {
                   strokeLinejoin="round"
                   initial={{ pathLength: 0.15, opacity: 1 }}
                   whileInView={{ pathLength: 1, opacity: 1 }}
-                  viewport={{ once: false, amount: 0.2 }}
+                  viewport={{ once: false, amount: 0.01 }}
                   transition={{ duration: 1.5, ease: [0.22, 1, 0.36, 1] }}
                 />
 
@@ -1834,7 +1831,7 @@ export default function App() {
   });
   const smoothTunnel = useSpring(rawTunnel, { stiffness: 100, damping: 24 });
 
-  const irisScale = useTransform(smoothTunnel, [0, 0.55], [0.22, 1.65]);
+  const irisScale = useTransform(smoothTunnel, [0, 0.55], [0.35, 1.85]);
   const statContentOpacity = useTransform(smoothTunnel, [0.35, 0.6], [0, 1]);
 
   const copyEmail = () => {
@@ -1877,71 +1874,54 @@ export default function App() {
 
 
       <style>{`
-        @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+     @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+     @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 
-        .brutal-btn-dark {
-          transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
-        }
-        @media (hover: hover) {
-          .brutal-btn-dark:hover {
-            transform: translate(-3px, -3px);
-            box-shadow: 4px 4px 0px #71717a;
-          }
-        }
-        .brutal-btn-dark:active {
-          transform: translate(0px, 0px);
-          box-shadow: 0px 0px 0px #71717a;
-        }
+     .brutal-btn-dark {
+       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+     }
+     .brutal-btn-dark:hover, .brutal-btn-dark:active {
+       transform: translate(-3px, -3px);
+       box-shadow: 4px 4px 0px #71717a;
+     }
 
-        .brutal-btn-outline {
-          transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease;
-        }
-        @media (hover: hover) {
-          .brutal-btn-outline:hover {
-            transform: translate(-3px, -3px);
-            box-shadow: 4px 4px 0px #0D0D0D;
-            background-color: #ffffff;
-          }
-        }
-        .brutal-btn-outline:active {
-          transform: translate(0px, 0px);
-          box-shadow: 0px 0px 0px #0D0D0D;
-        }
+     .brutal-btn-outline {
+       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease;
+     }
+     .brutal-btn-outline:hover, .brutal-btn-outline:active {
+       transform: translate(-3px, -3px);
+       box-shadow: 4px 4px 0px #0D0D0D;
+       background-color: #ffffff;
+     }
 
-        .showcase-card {
-          transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
-        }
-        @media (hover: hover) {
-          .showcase-card:hover {
-            transform: translate(-4px, -4px);
-            border-color: #F4F4F0;
-            box-shadow: 6px 6px 0px #F4F4F0;
-          }
-        }
+     .showcase-card {
+       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+     }
+     .showcase-card:hover, .showcase-card:active {
+       transform: translate(-4px, -4px);
+       border-color: #F4F4F0;
+       box-shadow: 6px 6px 0px #F4F4F0;
+     }
 
-        .brutal-capsule-dark {
-          transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, color 0.18s ease;
-        }
-        @media (hover: hover) {
-          .brutal-capsule-dark:hover {
-            transform: translate(-2px, -2px);
-            box-shadow: 3px 3px 0px #F4F4F0;
-            border-color: #F4F4F0;
-          }
-        }
+     .brutal-capsule-dark {
+       transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, color 0.18s ease;
+     }
+     .brutal-capsule-dark:hover, .brutal-capsule-dark:active {
+       transform: translate(-2px, -2px);
+       box-shadow: 3px 3px 0px #F4F4F0;
+       border-color: #F4F4F0;
+     }
 
-        .brutal-box-light {
-          transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
-        }
-        @media (hover: hover) {
-          .brutal-box-light:hover {
-            transform: translate(-3px, -3px);
-            border-color: #0D0D0D;
-            box-shadow: 5px 5px 0px #0D0D0D;
-          }
-        }
-      `}</style>
+     .brutal-box-light {
+       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
+     }
+     .brutal-box-light:hover, .brutal-box-light:active {
+       transform: translate(-3px, -3px);
+       border-color: #0D0D0D;
+       box-shadow: 5px 5px 0px #0D0D0D;
+     }
+   `}</style>
+
 
       {/* =====================================================================
           RESPONSIVE FLOATING ARCHITECTURAL DOCK NAVBAR + ⌘K + SFX TOGGLE
