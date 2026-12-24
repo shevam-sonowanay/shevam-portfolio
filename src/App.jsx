@@ -1012,42 +1012,48 @@ class PortfolioAudioEngine {
     try {
       this.droneNodes = { active: true };
 
-      // Calm, airy pentatonic glass-piano notes (no low bass vibration)
-      const calmNotes = [
-        329.63, // E4
-        392.0,  // G4
-        493.88, // B4
-        587.33, // D5
-        659.25, // E5
-        493.88, // B4
-        392.0,  // G4
-        440.0,  // A4
+      // Lush, warm ambient chord progression (Fmaj9 -> Em7 -> Dm9 -> Cmaj9)
+      const chords = [
+        [174.61, 220.0, 261.63, 329.63, 392.0],  // Fmaj9
+        [164.81, 196.0, 246.94, 293.66, 392.0],  // Em7
+        [146.83, 174.61, 220.0, 261.63, 329.63], // Dm9
+        [130.81, 196.0, 246.94, 293.66, 329.63], // Cmaj9
       ];
-      let step = 0;
+      let chordIndex = 0;
 
-      const playGentleNote = () => {
+      const playWarmChord = () => {
         if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
-        const t = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
+        const now = this.ctx.currentTime;
+        const notes = chords[chordIndex % chords.length];
+        chordIndex++;
 
-        osc.type = "sine"; // Pure, smooth sine wave (zero buzz/vibration)
-        osc.frequency.setValueAtTime(calmNotes[step % calmNotes.length], t);
-        step++;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(380, now);
+        filter.frequency.linearRampToValueAtTime(620, now + 2.4);
+        filter.frequency.linearRampToValueAtTime(340, now + 5.2);
 
-        // Slow, soft fade-in and long peaceful decay
-        gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(0.032, t + 0.45);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+        const chordGain = this.ctx.createGain();
+        chordGain.gain.setValueAtTime(0.0001, now);
+        chordGain.gain.exponentialRampToValueAtTime(0.028, now + 1.6);
+        chordGain.gain.exponentialRampToValueAtTime(0.0001, now + 5.4);
 
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(t);
-        osc.stop(t + 2.9);
+        filter.connect(chordGain);
+        chordGain.connect(this.ctx.destination);
+
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.detune.setValueAtTime((idx - 2) * 5, now); // Subtle analog chorus warmth
+          osc.connect(filter);
+          osc.start(now);
+          osc.stop(now + 5.5);
+        });
       };
 
-      playGentleNote();
-      this.arpeggioTimer = setInterval(playGentleNote, 2200);
+      playWarmChord();
+      this.arpeggioTimer = setInterval(playWarmChord, 4800);
     } catch { }
   }
 
