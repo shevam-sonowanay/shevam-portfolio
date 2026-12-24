@@ -1730,6 +1730,33 @@ export default function App() {
   }, []);
 
 
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    window.scrollTo(0, 0);
+
+    const lenis = new Lenis({
+      duration: 1.25,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      wheelMultiplier: 0.95,
+      touchMultiplier: 1.4,
+    });
+    lenisRef.current = lenis;
+    lenis.scrollTo(0, { immediate: true });
+
+    let rafId;
+    function raf(time) {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    }
+    rafId = requestAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, []);
 
 
   useEffect(() => {
@@ -1833,10 +1860,15 @@ export default function App() {
     <div className="bg-[#F4F4F0] text-[#0D0D0D] font-sans selection:bg-[#0D0D0D] selection:text-[#F4F4F0] overflow-x-clip">
       {showIntro && (
         <BrutalistIntroCurtain
-          onComplete={() => setShowIntro(false)}
+          onComplete={() => {
+            window.scrollTo(0, 0);
+            if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true });
+            setShowIntro(false);
+          }}
           onEnableAudio={(state) => toggleAudio(state)}
         />
       )}
+
 
       <style>{`
         @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
