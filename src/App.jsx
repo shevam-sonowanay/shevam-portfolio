@@ -554,21 +554,23 @@ function FastDotMatrixCanvas() {
   const wrapperRef = useRef(null);
   const canvasRef = useRef(null);
   const pointerRef = useRef({ x: -999, y: -999 });
-  const isVisibleRef = useRef(true);
+  const isVisibleRef = useRef(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const wrapper = wrapperRef.current;
     if (!canvas || !wrapper) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     let animId;
+    let width = 0;
+    let height = 0;
 
     const resize = () => {
       const rect = wrapper.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      width = Math.floor(rect.width);
+      height = Math.floor(rect.height);
+      canvas.width = width;
+      canvas.height = height;
     };
     resize();
     window.addEventListener("resize", resize);
@@ -577,92 +579,65 @@ function FastDotMatrixCanvas() {
       ([entry]) => {
         isVisibleRef.current = entry.isIntersecting;
       },
-      { threshold: 0.05 }
+      { rootMargin: "120px", threshold: 0.01 }
     );
     observer.observe(wrapper);
 
+    const cols = 22;
+    const rows = 14;
+    const halfCols = cols * 0.5;
+    const halfRows = rows * 0.5;
+
     const render = (time) => {
       animId = requestAnimationFrame(render);
-      if (!isVisibleRef.current) return;
+      if (!isVisibleRef.current || width === 0) return;
 
-      const t = time * 0.0016;
-      const w = wrapper.clientWidth;
-      const h = wrapper.clientHeight;
-      ctx.clearRect(0, 0, w, h);
+      const t = time * 0.0018;
+      ctx.clearRect(0, 0, width, height);
 
-      // Subtle architectural blueprint grid
-      ctx.strokeStyle = "rgba(255,255,255,0.04)";
-      ctx.lineWidth = 1;
-      const gridStep = 36;
-      for (let gx = 0; gx < w; gx += gridStep) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, h);
-        ctx.stroke();
-      }
-      for (let gy = 0; gy < h; gy += gridStep) {
-        ctx.beginPath();
-        ctx.moveTo(0, gy);
-        ctx.lineTo(w, gy);
-        ctx.stroke();
-      }
-
-      // 3D Isometric Wave Mesh + Crisp Retina Nodes
-      const cols = 26;
-      const rows = 18;
-      const spacingX = w / (cols + 2);
-      const spacingY = (h * 0.62) / rows;
-      const offsetY = h * 0.22;
+      const spacingX = width / (cols + 2);
+      const spacingY = (height * 0.62) / rows;
+      const offsetY = height * 0.22;
+      const px = pointerRef.current.x;
+      const pyPointer = pointerRef.current.y;
 
       for (let r = 0; r < rows; r++) {
         ctx.beginPath();
+        const rowShift = (r - halfRows) * 3.5;
+        const baseY = offsetY + r * spacingY;
+        const dr = r - halfRows;
+
         for (let c = 0; c < cols; c++) {
-          const baseX = (c + 1.5) * spacingX + (r - rows / 2) * 3.5;
-          const distFromCenter = Math.hypot(c - cols / 2, r - rows / 2);
-          const waveZ =
-            Math.sin(distFromCenter * 0.48 - t * 2.4) * 16 +
-            Math.cos(c * 0.35 + t) * 7;
+          const x = (c + 1.5) * spacingX + rowShift;
+          const dc = c - halfCols;
+          const dist = Math.sqrt(dc * dc + dr * dr);
+          const waveZ = Math.sin(dist * 0.5 - t * 2.4) * 15 + Math.cos(c * 0.35 + t) * 6;
 
-          const mdx = baseX - pointerRef.current.x;
-          const mdy = offsetY + r * spacingY - pointerRef.current.y;
-          const mDist = Math.hypot(mdx, mdy);
-          const lift = mDist < 120 ? (1 - mDist / 120) * -28 : 0;
+          const dx = x - px;
+          const dy = baseY - pyPointer;
+          const dSq = dx * dx + dy * dy;
+          const lift = dSq < 14400 ? (1 - Math.sqrt(dSq) / 120) * -28 : 0;
 
-          const py = offsetY + r * spacingY + waveZ + lift;
-          if (c === 0) ctx.moveTo(baseX, py);
-          else ctx.lineTo(baseX, py);
+          const y = baseY + waveZ + lift;
+          if (c === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+
+          // Draw crisp GPU-fast square nodes on even intersections
+          if ((r & 1) === 0 && (c & 1) === 0) {
+            const isHot = dSq < 14400;
+            ctx.fillStyle = isHot
+              ? "#34D399"
+              : waveZ < -8
+                ? "#FBBF24"
+                : "rgba(255,255,255,0.8)";
+            const s = isHot ? 4 : 2.5;
+            ctx.fillRect(x - s * 0.5, y - s * 0.5, s, s);
+          }
         }
         ctx.strokeStyle =
-          r % 4 === 0 ? "rgba(52, 211, 153, 0.28)" : "rgba(244, 244, 240, 0.14)";
-        ctx.lineWidth = r % 4 === 0 ? 1.25 : 0.85;
+          r % 4 === 0 ? "rgba(52, 211, 153, 0.32)" : "rgba(244, 244, 240, 0.16)";
+        ctx.lineWidth = 1;
         ctx.stroke();
-      }
-
-      // Crisp Glowing Node Vertices
-      for (let r = 0; r < rows; r += 2) {
-        for (let c = 0; c < cols; c += 2) {
-          const baseX = (c + 1.5) * spacingX + (r - rows / 2) * 3.5;
-          const distFromCenter = Math.hypot(c - cols / 2, r - rows / 2);
-          const waveZ =
-            Math.sin(distFromCenter * 0.48 - t * 2.4) * 16 +
-            Math.cos(c * 0.35 + t) * 7;
-
-          const mdx = baseX - pointerRef.current.x;
-          const mdy = offsetY + r * spacingY - pointerRef.current.y;
-          const mDist = Math.hypot(mdx, mdy);
-          const lift = mDist < 120 ? (1 - mDist / 120) * -28 : 0;
-          const py = offsetY + r * spacingY + waveZ + lift;
-
-          const isHot = mDist < 120;
-          ctx.fillStyle = isHot
-            ? "#34D399"
-            : waveZ < -8
-              ? "#FBBF24"
-              : "rgba(255,255,255,0.75)";
-          ctx.beginPath();
-          ctx.arc(baseX, py, isHot ? 2.8 : 1.6, 0, Math.PI * 2);
-          ctx.fill();
-        }
       }
     };
 
@@ -694,21 +669,23 @@ function FastDotMatrixCanvas() {
           updatePointer(e.touches[0].clientX, e.touches[0].clientY, e.currentTarget);
         }
       }}
-
       onMouseLeave={() => {
         pointerRef.current = { x: -999, y: -999 };
       }}
       onTouchEnd={() => {
         pointerRef.current = { x: -999, y: -999 };
       }}
-
-      className="touch-none relative h-[320px] sm:h-[400px] lg:h-[450px] w-full overflow-hidden rounded-2xl border border-zinc-700/90 bg-[#080808] shadow-2xl hover:border-white transition-colors duration-300"
-
+      style={{
+        backgroundImage:
+          "linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)",
+        backgroundSize: "36px 36px",
+      }}
+      className="touch-none transform-gpu relative h-[320px] sm:h-[400px] lg:h-[450px] w-full overflow-hidden rounded-2xl border border-zinc-700/90 bg-[#080808] hover:border-white transition-colors duration-300"
     >
       <div className="pointer-events-none absolute top-3.5 left-4 right-4 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-zinc-400">
         <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          RETINA 3D TOPOLOGY MESH
+          3D TOPOLOGY MESH
         </span>
         <span>60.0 FPS · TOUCH / CURSOR REACTIVE</span>
       </div>
@@ -719,6 +696,7 @@ function FastDotMatrixCanvas() {
     </div>
   );
 }
+
 
 
 // ============================================================================
